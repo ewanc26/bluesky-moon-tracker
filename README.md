@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.svg" alt="Bluesky Moon Tracker" width="160">
+</p>
+
 # Bluesky Moon Tracker
 
 [![Licence](https://img.shields.io/github/license/ewanc26/bluesky-moon-tracker?label=licence)](LICENSE)

@@ -6,8 +6,6 @@
 
 use std::collections::HashMap;
 
-// ─── Lunar Phases ───────────────────────────────────
-
 /// The 8 canonical lunar phases.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MoonPhase {
@@ -57,13 +55,11 @@ impl MoonPhase {
     /// Normalise a raw phase string (from an API or alias) into a canonical phase.
     /// Falls back to alias lookup for kebab-case, folk names, and common abbreviations.
     pub fn from_str_loose(raw: &str) -> Result<MoonPhase, String> {
-        // Direct canonical match
         for phase in Self::ALL {
             if phase.name().eq_ignore_ascii_case(raw) {
                 return Ok(phase);
             }
         }
-        // Alias match
         let upper = raw.to_uppercase();
         for (alias, canonical) in PHASE_ALIASES.iter() {
             if alias.eq_ignore_ascii_case(raw) || alias.to_uppercase() == upper {
@@ -81,8 +77,6 @@ impl MoonPhase {
         ))
     }
 }
-
-// ─── Phase Aliasing ─────────────────────────────────
 
 pub const MONTH_NAMES: [&str; 12] = [
     "January",
@@ -143,8 +137,6 @@ pub static PHASE_ALIASES: &[(&str, MoonPhase)] = &[
     ("Cold Moon", MoonPhase::FullMoon),
 ];
 
-// ─── Display Config ────────────────────────────────────
-
 /// Emoji + hashtag pair for each moon phase, used when building the post.
 pub struct PhaseConfig {
     pub emoji: &'static str,
@@ -165,8 +157,6 @@ pub static PHASE_CONFIG: LazyLock<HashMap<MoonPhase, PhaseConfig>> = LazyLock::n
     m.insert(MoonPhase::WaningCrescent, PhaseConfig { emoji: "\u{1F318}", hashtag: "#WaningCrescent" });
     m
 });
-
-// ─── Personality Copy ───────────────────────────────────
 
 /// Lycanthropic quips — the bot's core voice layer.
 pub static LYCANTHROPIC_PHRASES: &[&str] = &[
@@ -295,8 +285,6 @@ pub static MONTH_FLAIRS: LazyLock<HashMap<&'static str, &'static [&'static str]>
     ] as &[_]);
     m
 });
-
-// ─── Message Limits ─────────────────────────────────────
 
 /// Configuration for message assembly: character cap, truncation, and copy probabilities.
 pub struct MessageConfig {

@@ -17,8 +17,6 @@ pub struct MoonMessage {
     pub source: String,
 }
 
-// ─── Template Generation ───────────────────────────
-
 /// Build the core post text: phase name, emoji, illumination percentage, and a lycanthropic quip.
 fn get_base_message(phase: MoonPhase, illumination: f64) -> String {
     let illum = format!("{:.1}", illumination * 100.0);
@@ -50,7 +48,6 @@ fn get_additional_messages(month_index: usize) -> Vec<String> {
     let month_name = MONTH_NAMES[month_index];
     let mut extras: Vec<String> = Vec::new();
 
-    // Month-specific flair
     if rng.random::<f64>() < MESSAGE_CONFIG.month_flair_chance {
         if let Some(flairs) = MONTH_FLAIRS.get(month_name) {
             if let Some(flair) = flairs.choose(&mut rng) {
@@ -59,14 +56,12 @@ fn get_additional_messages(month_index: usize) -> Vec<String> {
         }
     }
 
-    // British reference
     if rng.random::<f64>() < MESSAGE_CONFIG.british_reference_chance {
         if let Some(brit) = BRITISH_REFERENCES.choose(&mut rng) {
             extras.push((*brit).to_string());
         }
     }
 
-    // Pride reference for June
     if month_name == "June" && rng.random::<f64>() < MESSAGE_CONFIG.pride_reference_chance_june {
         if let Some(pride) = PRIDE_REFERENCES.choose(&mut rng) {
             extras.push((*pride).to_string());
@@ -118,8 +113,6 @@ fn generate_template_message(phase: MoonPhase, illumination: f64, month_index: u
         source: "template".to_string(),
     }
 }
-
-// ─── Ollama Integration ────────────────────────────
 
 #[derive(serde::Deserialize)]
 struct OllamaResponse {
@@ -226,7 +219,6 @@ async fn stop_ollama(client: &reqwest::Client, url: &str) {
             .output();
     }
 
-    // Wait briefly for it to shut down
     tokio::time::sleep(std::time::Duration::from_secs(2)).await;
 
     if is_ollama_running(client, url).await {
@@ -249,7 +241,6 @@ async fn generate_with_ollama(
     month_name: &str,
     hashtag: &str,
 ) -> Option<String> {
-    // Ensure Ollama is running before attempting generation
     let was_running = is_ollama_running(client, url).await;
     if !was_running {
         if !ensure_ollama_running(client, url).await {
@@ -292,12 +283,10 @@ async fn generate_with_ollama(
             return None;
         }
 
-        // Strip surrounding quotes
         if text.starts_with('"') && text.ends_with('"') && text.len() > 1 {
             text = text[1..text.len() - 1].to_string();
         }
 
-        // Enforce character limit
         if text.len() > 300 {
             text = truncate_message(&text, 300);
         }
@@ -307,7 +296,6 @@ async fn generate_with_ollama(
     }
     .await;
 
-    // If we started Ollama ourselves, stop it now
     if WE_STARTED_OLLAMA.swap(false, std::sync::atomic::Ordering::Relaxed) {
         stop_ollama(client, url).await;
     }
@@ -332,7 +320,6 @@ pub async fn generate_message(
     let config = &PHASE_CONFIG[&phase];
     let month_name = MONTH_NAMES[month_index];
 
-    // Try Ollama first if enabled
     if let Some(model) = ollama_model {
         let url = ollama_url.unwrap_or("http://localhost:11434");
         let timeout = ollama_timeout.unwrap_or(30_000);

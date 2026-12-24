@@ -21,8 +21,6 @@ pub struct BlueskyService {
     ollama_timeout: Option<u64>,
 }
 
-// ─── Connection & Posting ───────────────────────────────
-
 impl BlueskyService {
     /// Wire up the AT Protocol agent with an XRPC client pointing at the given PDS.
     pub fn new(
@@ -125,7 +123,6 @@ fn build_hashtag_facets(
         format!("#{hashtag}")
     };
 
-    // Find the last occurrence of the hashtag in the text
     let Some(byte_offset) = text.rfind(&tag_with_hash) else {
         eprintln!("[Facet] Hashtag {tag_with_hash} not found in text");
         return vec![];

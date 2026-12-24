@@ -33,8 +33,6 @@ async fn main() {
     }
 }
 
-// ─── Run Dispatcher ─────────────────────────────────────
-
 async fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
     if config.debug_mode {
         run_debug_mode(&config).await
@@ -43,7 +41,6 @@ async fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
     }
 }
 
-// ─── Debug Mode ─────────────────────────────────────────
 /// Post immediately (with credentials) or print sample messages (without).
 
 async fn run_debug_mode(config: &Config) -> Result<(), Box<dyn std::error::Error>> {
@@ -70,7 +67,6 @@ async fn run_debug_mode(config: &Config) -> Result<(), Box<dyn std::error::Error
     Ok(())
 }
 
-// ─── Production Mode ─────────────────────────────────────
 /// Run the scheduler loop, posting once per UTC day.
 
 async fn run_production_mode(config: &Config) -> Result<(), Box<dyn std::error::Error>> {

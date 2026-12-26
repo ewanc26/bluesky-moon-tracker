@@ -16,6 +16,7 @@ serde_json = "1"
 chrono = "0.4"
 rand = "0.10"
 dotenvy = "0.15"
+unicode-segmentation = "1"
 
 # Optimise for size: this is a single-binary bot deployed to a small server.
 [profile.release]

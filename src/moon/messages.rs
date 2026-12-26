@@ -85,8 +85,20 @@ fn truncate_message(message: &str, max: usize) -> String {
     format!("{}{suffix}", &message[..end])
 }
 
+/// Fit a post within `max` graphemes. A cut that would drop the hashtag
+/// shortens the text before it instead.
+fn fit_post(text: &str, hashtag: &str, max: usize) -> String {
+    let cut = truncate_message(text, max);
+    if cut == text || cut.contains(hashtag) {
+        return cut;
+    }
+    let body = text.strip_suffix(hashtag).unwrap_or(text).trim_end();
+    let room = max.saturating_sub(hashtag.graphemes(true).count() + 1);
+    format!("{} {hashtag}", truncate_message(body, room))
+}
+
 /// Assemble a post from the template system: base message + optional extras + hashtag,
-/// then truncate to stay within Bluesky's length limit.
+/// then fit it within Bluesky's length limit.
 fn generate_template_message(phase: MoonPhase, illumination: f64, month_index: usize) -> MoonMessage {
     let config = &PHASE_CONFIG[&phase];
     let base = get_base_message(phase, illumination);
@@ -97,7 +109,7 @@ fn generate_template_message(phase: MoonPhase, illumination: f64, month_index: u
     parts.push(config.hashtag.to_string());
 
     let full = parts.join(" ");
-    let truncated = truncate_message(&full, MESSAGE_CONFIG.max_length);
+    let truncated = fit_post(&full, config.hashtag, MESSAGE_CONFIG.max_length);
 
     MoonMessage {
         message: truncated,
@@ -279,7 +291,7 @@ async fn generate_with_ollama(
             text = text[1..text.len() - 1].to_string();
         }
 
-        text = truncate_message(&text, MESSAGE_CONFIG.max_length);
+        text = fit_post(&text, hashtag, MESSAGE_CONFIG.max_length);
 
         println!("[Ollama] Generated: {text}");
         Some(text)
@@ -361,7 +373,7 @@ pub fn generate_debug_messages() -> Vec<(MoonPhase, usize, MoonMessage)> {
 
 #[cfg(test)]
 mod tests {
-    use super::truncate_message;
+    use super::{fit_post, truncate_message};
 
     #[test]
     fn a_post_within_the_grapheme_limit_is_not_cut() {
@@ -375,5 +387,28 @@ mod tests {
             let post = unit.repeat(20);
             assert_eq!(truncate_message(&post, 10), format!("{}...", unit.repeat(7)), "{unit}");
         }
+    }
+
+    #[test]
+    fn a_long_post_keeps_its_hashtag() {
+        let post = format!("{} #FullMoon", "🌕".repeat(40));
+        assert_eq!(fit_post(&post, "#FullMoon", 20), format!("{}... #FullMoon", "🌕".repeat(7)));
+    }
+
+    #[test]
+    fn a_long_post_without_the_hashtag_at_the_end_gains_it() {
+        let post = "a".repeat(40);
+        assert_eq!(fit_post(&post, "#FullMoon", 20), format!("{}... #FullMoon", "a".repeat(7)));
+    }
+
+    #[test]
+    fn a_hashtag_that_survives_the_cut_is_not_repeated() {
+        let post = format!("#FullMoon {}", "a".repeat(40));
+        assert_eq!(fit_post(&post, "#FullMoon", 20), format!("#FullMoon {}...", "a".repeat(7)));
+    }
+
+    #[test]
+    fn a_post_that_fits_is_unchanged() {
+        assert_eq!(fit_post("Howl #FullMoon", "#FullMoon", 20), "Howl #FullMoon");
     }
 }

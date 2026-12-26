@@ -3,6 +3,7 @@
 use rand::prelude::IndexedRandom;
 use rand::RngExt;
 use rand::seq::SliceRandom;
+use unicode_segmentation::UnicodeSegmentation;
 
 use super::constants::{
     BRITISH_REFERENCES, LYCANTHROPIC_PHRASES, MESSAGE_CONFIG, MONTH_FLAIRS, MONTH_NAMES,
@@ -73,24 +74,15 @@ fn get_additional_messages(month_index: usize) -> Vec<String> {
     extras
 }
 
-/// UTF-8-safe truncation: never split a multi-byte character.
+/// Truncate to at most `max` graphemes, which is what Bluesky counts.
 fn truncate_message(message: &str, max: usize) -> String {
-    if message.len() <= max {
+    if message.graphemes(true).count() <= max {
         return message.to_string();
     }
     let suffix = MESSAGE_CONFIG.truncate_suffix;
-    let target = max.saturating_sub(suffix.len());
-    // Find the last char boundary that fits
-    let mut end = 0;
-    for (i, _) in message.char_indices() {
-        if i > target {
-            break;
-        }
-        end = i;
-    }
-    let mut truncated = message[..end].to_string();
-    truncated.push_str(suffix);
-    truncated
+    let keep = max.saturating_sub(suffix.graphemes(true).count());
+    let end = message.grapheme_indices(true).nth(keep).map_or(message.len(), |(i, _)| i);
+    format!("{}{suffix}", &message[..end])
 }
 
 /// Assemble a post from the template system: base message + optional extras + hashtag,
@@ -287,9 +279,7 @@ async fn generate_with_ollama(
             text = text[1..text.len() - 1].to_string();
         }
 
-        if text.len() > 300 {
-            text = truncate_message(&text, 300);
-        }
+        text = truncate_message(&text, MESSAGE_CONFIG.max_length);
 
         println!("[Ollama] Generated: {text}");
         Some(text)
@@ -367,4 +357,23 @@ pub fn generate_debug_messages() -> Vec<(MoonPhase, usize, MoonMessage)> {
     }
 
     results
+}
+
+#[cfg(test)]
+mod tests {
+    use super::truncate_message;
+
+    #[test]
+    fn a_post_within_the_grapheme_limit_is_not_cut() {
+        let post = "é".repeat(300);
+        assert_eq!(truncate_message(&post, 300), post);
+    }
+
+    #[test]
+    fn a_long_post_is_cut_between_graphemes() {
+        for unit in ["é", "e\u{301}", "🌕", "🏳️‍🌈"] {
+            let post = unit.repeat(20);
+            assert_eq!(truncate_message(&post, 10), format!("{}...", unit.repeat(7)), "{unit}");
+        }
+    }
 }
